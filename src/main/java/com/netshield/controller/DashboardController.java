@@ -73,11 +73,16 @@ public class DashboardController {
 
     @GetMapping("/status")
     public ResponseEntity<Map<String, Object>> getSystemStatus() {
+        Runtime runtime = Runtime.getRuntime();
+        long usedMemoryMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024);
+
         Map<String, Object> status = new HashMap<>();
         status.put("snifferRunning", packetSniffer.isRunning());
         status.put("databaseConnected", true);
         status.put("activeBlacklistSize", blacklistRepository.countActive());
         status.put("slidingWindowPackets", analysisEngine.getSlidingWindowSize());
+        status.put("totalPacketsCaptured", analysisEngine.getTotalPacketsCaptured());
+        status.put("memoryUsedMb", usedMemoryMb);
         status.put("timestamp", Instant.now().toString());
         status.put("uptime", java.lang.management.ManagementFactory.getRuntimeMXBean().getUptime());
 

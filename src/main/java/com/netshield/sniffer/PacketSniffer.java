@@ -122,19 +122,60 @@ public class PacketSniffer {
             return null;
         }
 
+        log.info("Available network interfaces:");
         for (PcapNetworkInterface nif : allDevs) {
+            log.info("  - {} ({})", nif.getName(), nif.getDescription());
+        }
+
+        String[] skipKeywords = {"virtualbox", "vmware", "hyper-v", "loopback", "wan miniport", "microsoft wi-fi direct"};
+
+        for (PcapNetworkInterface nif : allDevs) {
+            String desc = nif.getDescription().toLowerCase();
+            boolean isVirtual = false;
+            for (String keyword : skipKeywords) {
+                if (desc.contains(keyword)) {
+                    isVirtual = true;
+                    break;
+                }
+            }
+            if (isVirtual) continue;
+
             if (nif.getName().toLowerCase().contains(networkInterface.toLowerCase()) ||
-                nif.getDescription().toLowerCase().contains(networkInterface.toLowerCase())) {
+                desc.contains(networkInterface.toLowerCase())) {
+                log.info("Selected interface by name match: {} ({})", nif.getName(), nif.getDescription());
                 return nif;
             }
         }
 
-        try {
-            return new NifSelector().selectNetworkInterface();
-        } catch (IOException e) {
-            log.error("Failed to select network interface: {}", e.getMessage());
-            return null;
+        for (PcapNetworkInterface nif : allDevs) {
+            String desc = nif.getDescription().toLowerCase();
+            boolean isVirtual = false;
+            for (String keyword : skipKeywords) {
+                if (desc.contains(keyword)) {
+                    isVirtual = true;
+                    break;
+                }
+            }
+            if (isVirtual) continue;
+
+            if (nif.getAddresses() != null) {
+                for (PcapAddress addr : nif.getAddresses()) {
+                    if (addr.getAddress() != null && !addr.getAddress().isLoopbackAddress()) {
+                        log.info("Selected interface by non-loopback address: {} ({})", nif.getName(), nif.getDescription());
+                        return nif;
+                    }
+                }
+            }
         }
+
+        if (!allDevs.isEmpty()) {
+            PcapNetworkInterface first = allDevs.get(0);
+            log.info("Fallback: selected first available interface: {} ({})", first.getName(), first.getDescription());
+            return first;
+        }
+
+        log.error("No network interfaces found");
+        return null;
     }
 
     private CapturedPacket parsePacket(Packet packet) {
