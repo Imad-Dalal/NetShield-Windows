@@ -1,11 +1,14 @@
 package com.netshield.controller;
 
+import com.netshield.entity.AlertEntity;
 import com.netshield.model.AlertEvent;
 import com.netshield.repository.AlertRepository;
 import com.netshield.repository.BlacklistRepository;
 import com.netshield.repository.PacketRepository;
 import com.netshield.service.AlertManager;
 import com.netshield.service.AlertSimulatorService;
+import com.netshield.service.StoredProcedureService;
+import com.netshield.service.ThreatIntelService;
 import com.netshield.sniffer.PacketSniffer;
 import com.netshield.service.AnalysisEngine;
 import org.springframework.http.ResponseEntity;
@@ -29,11 +32,15 @@ public class DashboardController {
     private final AnalysisEngine analysisEngine;
     private final AlertManager alertManager;
     private final AlertSimulatorService alertSimulatorService;
+    private final ThreatIntelService threatIntelService;
+    private final StoredProcedureService storedProcedureService;
 
     public DashboardController(AlertRepository alertRepository, PacketRepository packetRepository,
                                BlacklistRepository blacklistRepository, PacketSniffer packetSniffer,
                                AnalysisEngine analysisEngine, AlertManager alertManager,
-                               AlertSimulatorService alertSimulatorService) {
+                               AlertSimulatorService alertSimulatorService,
+                               ThreatIntelService threatIntelService,
+                               StoredProcedureService storedProcedureService) {
         this.alertRepository = alertRepository;
         this.packetRepository = packetRepository;
         this.blacklistRepository = blacklistRepository;
@@ -41,6 +48,8 @@ public class DashboardController {
         this.analysisEngine = analysisEngine;
         this.alertManager = alertManager;
         this.alertSimulatorService = alertSimulatorService;
+        this.threatIntelService = threatIntelService;
+        this.storedProcedureService = storedProcedureService;
     }
 
     @GetMapping("/dashboard/overview")
@@ -185,6 +194,74 @@ public class DashboardController {
         debug.put("topIPsInWindow", topIPsList);
 
         return ResponseEntity.ok(debug);
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // SQL SERVER FEATURE ENDPOINTS
+    // Each endpoint demonstrates a specific T-SQL feature called from Java
+    // ═══════════════════════════════════════════════════════════
+
+    /**
+     * Uses T-SQL FUNCTIONS via ThreatIntelService.
+     * Calls fn_IsIPBlacklisted, fn_GetAlertCountByIP, fn_GetThreatScore.
+     */
+    @GetMapping("/threat/{ip}")
+    public ResponseEntity<Map<String, Object>> getThreatProfile(@PathVariable String ip) {
+        return ResponseEntity.ok(threatIntelService.getThreatProfile(ip));
+    }
+
+    /**
+     * Uses T-SQL JOIN via AlertRepository.
+     * INNER JOIN alerts with blacklist to find alerts from blacklisted IPs.
+     */
+    @GetMapping("/alerts/from-blacklisted")
+    public ResponseEntity<List<AlertEntity>> getAlertsFromBlacklisted() {
+        return ResponseEntity.ok(alertRepository.findAlertsFromBlacklistedIPs());
+    }
+
+    /**
+     * Uses T-SQL SUBQUERY via AlertRepository.
+     * NOT IN (SELECT ...) to find high-severity IPs that are NOT blacklisted.
+     */
+    @GetMapping("/alerts/unblocked-threats")
+    public ResponseEntity<List<String>> getUnblockedThreats() {
+        return ResponseEntity.ok(alertRepository.findHighSeverityUnblockedIPs());
+    }
+
+    /**
+     * Uses T-SQL CORRELATED SUBQUERY via AlertRepository.
+     * SELECT MAX(...) WHERE ... = outer alias to find latest alert per IP.
+     */
+    @GetMapping("/alerts/latest-per-ip")
+    public ResponseEntity<List<AlertEntity>> getLatestPerIP() {
+        return ResponseEntity.ok(alertRepository.findLatestAlertPerIP());
+    }
+
+    /**
+     * Uses T-SQL STORED PROCEDURE via StoredProcedureService.
+     * EXEC dbo.sp_GetAlertSummary returns alert summary counts.
+     */
+    @GetMapping("/alerts/summary")
+    public ResponseEntity<Map<String, Object>> getAlertSummary() {
+        return ResponseEntity.ok(storedProcedureService.getAlertSummary());
+    }
+
+    /**
+     * Uses T-SQL SUBQUERY via AlertRepository.
+     * WHERE column > (SELECT AVG(...) FROM ...) to find above-average alerts.
+     */
+    @GetMapping("/alerts/above-average/{type}")
+    public ResponseEntity<List<AlertEntity>> getAboveAverage(@PathVariable String type) {
+        return ResponseEntity.ok(alertRepository.findAlertsAboveAveragePacketCount(type));
+    }
+
+    /**
+     * Uses T-SQL JOIN via AlertRepository.
+     * LEFT JOIN alerts with blacklist to get full attacker profile.
+     */
+    @GetMapping("/alerts/with-blacklist-status")
+    public ResponseEntity<List<Object[]>> getAlertsWithBlacklistStatus() {
+        return ResponseEntity.ok(alertRepository.findUnresolvedAlertsWithBlacklistStatus());
     }
 
     @PostMapping("/simulate/alert")

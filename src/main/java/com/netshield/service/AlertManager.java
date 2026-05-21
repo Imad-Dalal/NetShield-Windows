@@ -26,15 +26,18 @@ public class AlertManager {
     private final AlertRepository alertRepository;
     private final BlacklistRepository blacklistRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private final ThreatIntelService threatIntelService;
 
     @Value("${netshield.alert.auto-block-enabled:false}")
     private boolean autoBlockEnabled;
 
     public AlertManager(AlertRepository alertRepository, BlacklistRepository blacklistRepository,
-                        SimpMessagingTemplate messagingTemplate) {
+                        SimpMessagingTemplate messagingTemplate,
+                        ThreatIntelService threatIntelService) {
         this.alertRepository = alertRepository;
         this.blacklistRepository = blacklistRepository;
         this.messagingTemplate = messagingTemplate;
+        this.threatIntelService = threatIntelService;
     }
 
     public void handleAlert(PortScanRule.ScanDetectionResult result) {
@@ -46,8 +49,24 @@ public class AlertManager {
                 result.portsScanned()
         );
 
+        /*
+         * SQL SERVER TRIGGER NOTE:
+         * When this INSERT executes on the alerts table,
+         * trg_AfterAlertInsert fires automatically in SQL Server.
+         * If severity = 'CRITICAL', the trigger inserts the src_ip
+         * into the blacklist table automatically.
+         * trg_AfterBlacklistInsert then fires on that INSERT,
+         * writing an audit row to blacklist_audit.
+         * Java does not need to call anything — SQL Server handles it.
+         */
         AlertEntity saved = alertRepository.save(alert);
         log.info("Alert persisted: id={}, ip={}, severity={}", saved.getId(), saved.getSourceIp(), saved.getSeverity());
+
+        // Verify trigger fired: check if CRITICAL IP was auto-blacklisted
+        if ("CRITICAL".equals(result.severity())) {
+            boolean autoBlocked = threatIntelService.isIPBlacklisted(result.sourceIp());
+            log.info("CRITICAL alert saved. Trigger auto-blocked {}: {}", result.sourceIp(), autoBlocked);
+        }
 
         broadcastAlert(saved);
 
@@ -70,8 +89,24 @@ public class AlertManager {
         alert.setPortsScanned(event.getPacketCount());
         alert.setTimestamp(Instant.now());
 
+        /*
+         * SQL SERVER TRIGGER NOTE:
+         * When this INSERT executes on the alerts table,
+         * trg_AfterAlertInsert fires automatically in SQL Server.
+         * If severity = 'CRITICAL', the trigger inserts the src_ip
+         * into the blacklist table automatically.
+         * trg_AfterBlacklistInsert then fires on that INSERT,
+         * writing an audit row to blacklist_audit.
+         * Java does not need to call anything — SQL Server handles it.
+         */
         AlertEntity saved = alertRepository.save(alert);
         log.info("Alert persisted and broadcast: type={} src={}", saved.getAlertType(), saved.getSourceIp());
+
+        // Verify trigger fired: check if CRITICAL IP was auto-blacklisted
+        if ("CRITICAL".equals(event.getSeverity())) {
+            boolean autoBlocked = threatIntelService.isIPBlacklisted(srcIp);
+            log.info("CRITICAL alert saved. Trigger auto-blocked {}: {}", srcIp, autoBlocked);
+        }
 
         Map<String, Object> payload = new HashMap<>();
         payload.put("id", saved.getId());
@@ -107,11 +142,34 @@ public class AlertManager {
             return;
         }
 
+        /*
+         * SQL SERVER TRIGGER NOTE:
+         * When this INSERT executes on the blacklist table,
+         * trg_AfterBlacklistInsert fires automatically in SQL Server,
+         * writing a 'BLOCKED' audit row to blacklist_audit.
+         * Java does not need to call anything — SQL Server handles it.
+         */
         BlacklistEntity entry = new BlacklistEntity(ipAddress, reason);
         blacklistRepository.save(entry);
         log.info("IP {} added to blacklist: {}", ipAddress, reason);
 
         executeNetshBlock(ipAddress);
+    }
+
+    public void unblockIp(Long id) {
+        blacklistRepository.findById(id).ifPresent(entry -> {
+            /*
+             * SQL SERVER TRIGGER NOTE:
+             * When this UPDATE sets is_active = 0 on the blacklist table,
+             * trg_AfterBlacklistUpdate fires automatically in SQL Server,
+             * writing an 'UNBLOCKED' audit row to blacklist_audit.
+             * Java does not need to call anything — SQL Server handles it.
+             */
+            entry.setActive(false);
+            entry.setUnblockedAt(Instant.now());
+            blacklistRepository.save(entry);
+            log.info("IP {} unblocked", entry.getIpAddress());
+        });
     }
 
     private void executeNetshBlock(String ipAddress) {
