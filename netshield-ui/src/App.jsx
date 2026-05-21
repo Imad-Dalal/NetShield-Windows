@@ -11,20 +11,12 @@ import './App.css';
 export default function App() {
   const {
     alerts, blacklist, overview, traffic, status,
-    connected, error, loading,
+    connected, error, loading, simRunning, toggleSimulation,
     handleResolve, handleBlock, handleUnblock,
     handleExportJson, handleExportCsv,
   } = useDashboard();
 
   const [tab, setTab] = useState('alerts');
-
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#0f172a', color: '#94a3b8' }}>
-        Loading NetShield...
-      </div>
-    );
-  }
 
   return (
     <div className="app">
@@ -41,7 +33,39 @@ export default function App() {
           }} />
           <h1 style={{ margin: 0, color: '#e2e8f0', fontSize: 20 }}>NetShield</h1>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button
+            onClick={toggleSimulation}
+            style={{
+              padding: '7px 16px',
+              background: simRunning ? '#dc2626' : '#16a34a',
+              border: 'none',
+              color: '#ffffff',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              fontSize: '13px',
+              fontWeight: '500',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'background 0.2s'
+            }}
+          >
+            <span style={{ fontSize: '10px' }}>
+              {simRunning ? '⏹' : '▶'}
+            </span>
+            {simRunning ? 'stop simulation' : 'start simulation'}
+          </button>
+          {simRunning && (
+            <span style={{
+              width: '8px',
+              height: '8px',
+              borderRadius: '50%',
+              background: '#16a34a',
+              display: 'inline-block',
+              animation: 'pulse 1.2s ease-in-out infinite'
+            }} />
+          )}
           <button onClick={handleExportJson} className="btn-export">Export JSON</button>
           <button onClick={handleExportCsv} className="btn-export">Export CSV</button>
         </div>
@@ -60,10 +84,10 @@ export default function App() {
       <div style={{ padding: 24 }}>
         {/* Stat Cards */}
         <div style={{ display: 'flex', gap: 16, marginBottom: 24, flexWrap: 'wrap' }}>
-          <StatCard label="Total Alerts" value={overview?.totalAlerts ?? 0} accentColor="#3b82f6" />
-          <StatCard label="Unresolved" value={overview?.unresolvedAlerts ?? 0} accentColor="#ef4444" />
-          <StatCard label="Blocked IPs" value={overview?.blockedIps ?? 0} accentColor="#f59e0b" />
-          <StatCard label="Packets (1h)" value={overview?.packetsLast24h?.toLocaleString() ?? 0} accentColor="#10b981" />
+          <StatCard label="Total Alerts" value={overview?.totalAlerts ?? 0} accentColor="#3b82f6" loading={loading} />
+          <StatCard label="Unresolved" value={overview?.unresolvedAlerts ?? 0} accentColor="#ef4444" loading={loading} />
+          <StatCard label="Blocked IPs" value={overview?.blockedIps ?? 0} accentColor="#f59e0b" loading={loading} />
+          <StatCard label="Packets (1h)" value={overview?.packetsLast24h ?? 0} accentColor="#10b981" loading={loading} />
         </div>
 
         {/* Charts Row */}
@@ -93,7 +117,7 @@ export default function App() {
         {tab === 'blacklist' && (
           <BlacklistPanel blacklist={blacklist} onBlock={handleBlock} onUnblock={handleUnblock} />
         )}
-        {tab === 'status' && <StatusPanel status={status} connected={connected} />}
+        {tab === 'status' && <StatusPanel status={status} connected={connected} simRunning={simRunning} />}
       </div>
     </div>
   );

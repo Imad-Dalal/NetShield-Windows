@@ -3,6 +3,7 @@ package com.netshield.service;
 import com.netshield.detection.PortScanRule;
 import com.netshield.entity.AlertEntity;
 import com.netshield.entity.BlacklistEntity;
+import com.netshield.model.AlertEvent;
 import com.netshield.repository.AlertRepository;
 import com.netshield.repository.BlacklistRepository;
 import org.slf4j.Logger;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -52,6 +54,37 @@ public class AlertManager {
         if (autoBlockEnabled || "CRITICAL".equals(result.severity())) {
             blockIp(result.sourceIp(), result.description());
         }
+    }
+
+    public void handleAlert(AlertEvent event) {
+        AlertEntity alert = new AlertEntity();
+
+        String srcIp = event.getSrcIp();
+        if (srcIp == null || srcIp.isBlank()) {
+            srcIp = "unknown-" + System.currentTimeMillis() % 1000;
+        }
+        alert.setSourceIp(srcIp);
+        alert.setAlertType(event.getAlertType());
+        alert.setSeverity(event.getSeverity());
+        alert.setDescription(event.getDescription());
+        alert.setPortsScanned(event.getPacketCount());
+        alert.setTimestamp(Instant.now());
+
+        AlertEntity saved = alertRepository.save(alert);
+        log.info("Alert persisted and broadcast: type={} src={}", saved.getAlertType(), saved.getSourceIp());
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("id", saved.getId());
+        payload.put("alertType", saved.getAlertType());
+        payload.put("severity", saved.getSeverity());
+        payload.put("srcIp", saved.getSourceIp());
+        payload.put("dstIp", event.getDstIp() != null ? event.getDstIp() : "");
+        payload.put("description", saved.getDescription());
+        payload.put("packetCount", saved.getPortsScanned());
+        payload.put("timestamp", saved.getTimestamp().toString());
+        payload.put("resolved", saved.isResolved());
+
+        messagingTemplate.convertAndSend("/topic/alerts", payload);
     }
 
     private void broadcastAlert(AlertEntity alert) {

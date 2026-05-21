@@ -23,7 +23,7 @@ public class BlacklistEntity {
     @Column(name = "unblocked_at")
     private Instant unblockedAt;
 
-    @Column(name = "active", nullable = false)
+    @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
     public BlacklistEntity() {

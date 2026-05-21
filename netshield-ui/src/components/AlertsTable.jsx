@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import SeverityBadge from './SeverityBadge';
 
+const TYPE_ICONS = {
+  PORT_SCAN: "🔍",
+  PING_DETECTED: "🏓",
+};
+
 export default function AlertsTable({ alerts, onResolve }) {
   const [filter, setFilter] = useState('ALL');
 
@@ -41,7 +46,12 @@ export default function AlertsTable({ alerts, onResolve }) {
                   {new Date(a.timestamp).toLocaleTimeString()}
                 </td>
                 <td style={{ padding: '10px 12px' }}><SeverityBadge severity={a.severity} /></td>
-                <td style={{ padding: '10px 12px', color: '#e2e8f0', fontFamily: 'monospace' }}>{a.srcIp}</td>
+                <td style={{ padding: '10px 12px', fontFamily: 'monospace', fontSize: '12px' }}>
+                  {a.srcIp && a.srcIp.trim() !== ''
+                    ? a.srcIp
+                    : <span style={{ color: '#64748b', fontStyle: 'italic' }}>unknown</span>
+                  }
+                </td>
                 <td style={{ padding: '10px 12px', color: '#e2e8f0' }}>{a.packetCount || a.distinct_ports_count || '-'}</td>
                 <td style={{ padding: '10px 12px', color: '#94a3b8', maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.description}</td>
                 <td style={{ padding: '10px 12px', color: '#e2e8f0' }}>{a.packetCount || '-'}</td>

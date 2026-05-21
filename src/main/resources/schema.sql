@@ -38,7 +38,7 @@ CREATE TABLE alerts (
     created_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     alert_type VARCHAR(50) NOT NULL,
     severity VARCHAR(20) NOT NULL,
-    src_ip VARCHAR(45) NOT NULL,
+    src_ip VARCHAR(45) NOT NULL DEFAULT 'unknown',
     distinct_ports_count INT NOT NULL DEFAULT 0,
     time_window_seconds INT NOT NULL DEFAULT 5,
     description NVARCHAR(500) NULL,
@@ -112,6 +112,9 @@ GO
 
 INSERT INTO rules_config (rule_name, enabled, threshold, time_window_seconds, severity)
 VALUES ('PORT_SCAN', 1, 20, 5, 'HIGH');
+
+INSERT INTO rules_config (rule_name, enabled, threshold, time_window_seconds, severity)
+VALUES ('PING_DETECTED', 1, 1, 0, 'MEDIUM');
 GO
 
 -- =============================================

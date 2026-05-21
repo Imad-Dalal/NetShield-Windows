@@ -10,7 +10,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/blacklist")
-@CrossOrigin(origins = "${netshield.cors.origins:http://localhost:3000}")
 public class BlacklistController {
 
     private final BlacklistRepository blacklistRepository;

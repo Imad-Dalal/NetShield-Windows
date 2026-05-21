@@ -36,4 +36,7 @@ public interface PacketRepository extends JpaRepository<PacketEntity, Long> {
 
     @Query("SELECT p.dstPort, COUNT(p) FROM PacketEntity p WHERE p.srcIp = :ip AND p.timestamp BETWEEN :start AND :end GROUP BY p.dstPort")
     java.util.List<Object[]> findDistinctPortsBySourceIp(@Param("ip") String ip, @Param("start") Instant start, @Param("end") Instant end);
+
+    @Query("SELECT COUNT(p) FROM PacketEntity p WHERE p.timestamp >= :since")
+    long countSince(@Param("since") Instant since);
 }

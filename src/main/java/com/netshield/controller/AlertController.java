@@ -18,7 +18,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/alerts")
-@CrossOrigin(origins = "${netshield.cors.origins:http://localhost:3000}")
 public class AlertController {
 
     private final AlertRepository alertRepository;

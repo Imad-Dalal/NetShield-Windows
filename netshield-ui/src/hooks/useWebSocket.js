@@ -7,6 +7,7 @@ export function useWebSocket() {
   const [liveTraffic, setLiveTraffic] = useState([]);
   const [connected, setConnected] = useState(false);
   const clientRef = useRef(null);
+  const trafficUpdateRef = useRef(null);
 
   const connect = useCallback(() => {
     const client = new Client({
@@ -30,25 +31,40 @@ export function useWebSocket() {
 
       client.subscribe('/topic/alerts', (message) => {
         try {
-          const alert = JSON.parse(message.body);
+          const msg = JSON.parse(message.body);
+          const newAlert = {
+            id:          msg.id          || Date.now(),
+            alertType:   msg.alertType   || msg.alert_type  || 'UNKNOWN',
+            severity:    msg.severity    || 'LOW',
+            srcIp:       msg.srcIp       || msg.src_ip      || 'unknown',
+            dstIp:       msg.dstIp       || msg.dst_ip      || '',
+            description: msg.description || '',
+            packetCount: msg.packetCount || msg.packet_count || 0,
+            timestamp:   msg.timestamp   || msg.timestamp    || new Date().toISOString()
+          };
           setLiveAlerts((prev) => {
-            if (prev.find((a) => a.id === alert.id)) return prev;
-            return [alert, ...prev].slice(0, 500);
+            if (prev.find((a) => a.id === newAlert.id)) return prev;
+            return [newAlert, ...prev].slice(0, 500);
           });
         } catch (e) {
-          // ignore parse errors
+          // ignore
         }
       });
 
       client.subscribe('/topic/traffic', (message) => {
         try {
           const data = JSON.parse(message.body);
-          setLiveTraffic((prev) => {
-            const next = [...prev, data];
-            return next.slice(-60);
-          });
+          if (trafficUpdateRef.current) {
+            clearTimeout(trafficUpdateRef.current);
+          }
+          trafficUpdateRef.current = setTimeout(() => {
+            setLiveTraffic((prev) => {
+              const next = [...prev, data];
+              return next.slice(-60);
+            });
+          }, 200);
         } catch (e) {
-          // ignore parse errors
+          // ignore
         }
       });
     };
@@ -62,6 +78,9 @@ export function useWebSocket() {
   }, []);
 
   const disconnect = useCallback(() => {
+    if (trafficUpdateRef.current) {
+      clearTimeout(trafficUpdateRef.current);
+    }
     if (clientRef.current) {
       clientRef.current.deactivate();
       clientRef.current = null;

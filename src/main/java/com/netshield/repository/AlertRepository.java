@@ -46,4 +46,7 @@ public interface AlertRepository extends JpaRepository<AlertEntity, Long> {
 
     @Query("SELECT a.sourceIp, COUNT(a) FROM AlertEntity a WHERE a.resolved = false GROUP BY a.sourceIp ORDER BY COUNT(a) DESC")
     List<Object[]> topAlertSourceIps();
+
+    @Query("SELECT a.alertType, COUNT(a) FROM AlertEntity a GROUP BY a.alertType")
+    List<Object[]> countByAlertType();
 }

@@ -1,4 +1,6 @@
-export default function StatCard({ label, value, accentColor = '#3b82f6' }) {
+export default function StatCard({ label, value, accentColor = '#3b82f6', loading = false }) {
+  const display = (value === undefined || value === null) ? '--' : value.toLocaleString();
+
   return (
     <div style={{
       background: '#1e293b',
@@ -9,7 +11,17 @@ export default function StatCard({ label, value, accentColor = '#3b82f6' }) {
       minWidth: 180,
     }}>
       <div style={{ color: '#94a3b8', fontSize: 13, marginBottom: 8 }}>{label}</div>
-      <div style={{ color: accentColor, fontSize: 32, fontWeight: 700 }}>{value}</div>
+      <div
+        className={loading ? 'loading' : ''}
+        style={{
+          color: accentColor,
+          fontSize: 32,
+          fontWeight: 700,
+          fontFamily: 'monospace'
+        }}
+      >
+        {display}
+      </div>
     </div>
   );
 }

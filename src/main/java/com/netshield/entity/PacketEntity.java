@@ -23,7 +23,7 @@ public class PacketEntity {
     @Column(name = "dst_port")
     private int dstPort;
 
-    @Column(name = "tcp_flags")
+    @Column(name = "flags")
     private String tcpFlags;
 
     @Column(name = "payload_size")
@@ -35,7 +35,7 @@ public class PacketEntity {
     @Column(name = "protocol")
     private int protocol;
 
-    @Column(name = "timestamp", nullable = false)
+    @Column(name = "captured_at", nullable = false)
     private Instant timestamp;
 
     public PacketEntity() {

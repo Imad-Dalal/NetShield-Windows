@@ -53,3 +53,11 @@ input:focus, select:focus {
   background: #334155;
   border-radius: 3px;
 }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.loading {
+  animation: pulse 1.2s ease-in-out infinite;
+}

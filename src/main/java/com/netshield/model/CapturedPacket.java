@@ -13,6 +13,9 @@ public class CapturedPacket {
     private int ttl;
     private Instant timestamp;
     private int protocol;
+    private String protocolName;
+    private byte icmpType;
+    private byte icmpCode;
 
     public CapturedPacket() {
     }
@@ -102,12 +105,48 @@ public class CapturedPacket {
         this.protocol = protocol;
     }
 
+    public String getProtocolName() {
+        return protocolName;
+    }
+
+    public void setProtocolName(String protocolName) {
+        this.protocolName = protocolName;
+    }
+
+    public byte getIcmpType() {
+        return icmpType;
+    }
+
+    public void setIcmpType(byte icmpType) {
+        this.icmpType = icmpType;
+    }
+
+    public byte getIcmpCode() {
+        return icmpCode;
+    }
+
+    public void setIcmpCode(byte icmpCode) {
+        this.icmpCode = icmpCode;
+    }
+
     public boolean hasSynFlag() {
         return tcpFlags != null && tcpFlags.contains("SYN") && !tcpFlags.contains("ACK");
     }
 
     public boolean isTcp() {
         return protocol == 6;
+    }
+
+    public boolean isIcmp() {
+        return "ICMP".equalsIgnoreCase(protocolName);
+    }
+
+    public boolean isPingRequest() {
+        return isIcmp() && icmpType == 8;
+    }
+
+    public boolean isPingReply() {
+        return isIcmp() && icmpType == 0;
     }
 
     @Override
@@ -121,6 +160,8 @@ public class CapturedPacket {
                 ", payloadSize=" + payloadSize +
                 ", ttl=" + ttl +
                 ", timestamp=" + timestamp +
+                ", protocol=" + protocol +
+                ", protocolName='" + protocolName + '\'' +
                 '}';
     }
 }

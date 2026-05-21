@@ -1,5 +1,6 @@
 package com.netshield.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.time.Instant;
 
@@ -11,7 +12,8 @@ public class AlertEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "source_ip", nullable = false)
+    @Column(name = "src_ip", nullable = false)
+    @JsonProperty("srcIp")
     private String sourceIp;
 
     @Column(name = "alert_type", nullable = false)
@@ -23,10 +25,12 @@ public class AlertEntity {
     @Column(name = "description")
     private String description;
 
-    @Column(name = "ports_scanned")
+    @Column(name = "distinct_ports_count")
+    @JsonProperty("packetCount")
     private int portsScanned;
 
-    @Column(name = "timestamp", nullable = false)
+    @Column(name = "created_at", nullable = false)
+    @JsonProperty("timestamp")
     private Instant timestamp;
 
     @Column(name = "resolved", nullable = false)
